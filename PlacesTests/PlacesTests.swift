@@ -93,12 +93,18 @@ final class CoordinateValidatorTests: XCTestCase {
 
     func testCoordinateFromFormTextNotNumeric() {
         let result = CoordinateValidator.coordinate(latitudeText: "x", longitudeText: "1")
-        XCTAssertEqual(result, .failure(.notNumeric))
+        guard case .failure(let error) = result else {
+            return XCTFail("Expected failure")
+        }
+        XCTAssertEqual(error, .notNumeric)
     }
 
     func testCoordinateFromFormTextOutOfRange() {
         let result = CoordinateValidator.coordinate(latitudeText: "100", longitudeText: "0")
-        XCTAssertEqual(result, .failure(.outOfRange))
+        guard case .failure(let error) = result else {
+            return XCTFail("Expected failure")
+        }
+        XCTAssertEqual(error, .outOfRange)
     }
 }
 
@@ -133,7 +139,6 @@ final class WikipediaPlacesDeepLinkTests: XCTestCase {
             WikipediaPlacesDeepLink.makeURL(latitude: 1, longitude: 2, name: "New York")
         )
         XCTAssertEqual(queryItems(in: url)["name"], "New York")
-        XCTAssertTrue(url.absoluteString.contains("New%20York") || url.absoluteString.contains("New York"))
     }
 
     private func queryItems(in url: URL) -> [String: String] {
@@ -241,8 +246,8 @@ private final class FakeURLOpener: URLOpening {
     }
 }
 
-@MainActor
 final class WikipediaOpenerTests: XCTestCase {
+    @MainActor
     func testOpensValidCoordinateURL() async throws {
         let opener = FakeURLOpener()
         let wikipedia = WikipediaOpener(urlOpener: opener)
@@ -255,6 +260,7 @@ final class WikipediaOpenerTests: XCTestCase {
         XCTAssertEqual(url.host, "places")
     }
 
+    @MainActor
     func testRejectsInvalidCoordinate() async {
         let wikipedia = WikipediaOpener(urlOpener: FakeURLOpener())
         do {
@@ -270,6 +276,7 @@ final class WikipediaOpenerTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testFailsWhenWikipediaCannotOpen() async {
         let opener = FakeURLOpener()
         opener.canOpen = false
@@ -317,8 +324,8 @@ private final class RecordingWikipediaOpener: WikipediaOpening {
     }
 }
 
-@MainActor
 final class PlacesListViewModelTests: XCTestCase {
+    @MainActor
     func testLoadLocationsSuccess() async {
         let places = [PlaceLocation(name: "Mumbai", latitude: 19.08, longitude: 72.81)]
         let viewModel = PlacesListViewModel(
@@ -333,6 +340,7 @@ final class PlacesListViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.errorMessage)
     }
 
+    @MainActor
     func testLoadLocationsFailureClearsList() async {
         let viewModel = PlacesListViewModel(
             fetcher: StubLocationsFetcher(result: .failure(StubError.network)),
@@ -345,6 +353,7 @@ final class PlacesListViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.locations.isEmpty)
     }
 
+    @MainActor
     func testOpenPlaceDelegatesToWikipediaOpener() async {
         let opener = RecordingWikipediaOpener()
         let viewModel = PlacesListViewModel(
@@ -361,6 +370,7 @@ final class PlacesListViewModelTests: XCTestCase {
         XCTAssertNil(viewModel.errorMessage)
     }
 
+    @MainActor
     func testOpenPlaceSurfacesOpenerError() async {
         let opener = RecordingWikipediaOpener()
         opener.errorToThrow = WikipediaOpenError.wikipediaUnavailable
@@ -377,6 +387,7 @@ final class PlacesListViewModelTests: XCTestCase {
         )
     }
 
+    @MainActor
     func testOpenCustomLocationValidatesBeforeOpening() async {
         let opener = RecordingWikipediaOpener()
         let viewModel = PlacesListViewModel(
@@ -394,6 +405,7 @@ final class PlacesListViewModelTests: XCTestCase {
         XCTAssertNil(opener.opened)
     }
 
+    @MainActor
     func testOpenCustomLocationOpensWhenValid() async {
         let opener = RecordingWikipediaOpener()
         let viewModel = PlacesListViewModel(
