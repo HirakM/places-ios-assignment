@@ -9,53 +9,22 @@ struct PlacesListView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                switch viewModel.loadState {
-                case .idle, .loading:
-                    ProgressView("Loading locations")
-                        .accessibilityIdentifier("places.loading")
-                case .failed(let message):
-                    ContentUnavailableView {
-                        Label("Could not load locations", systemImage: "wifi.exclamationmark")
-                    } description: {
-                        Text(message)
-                    } actions: {
-                        Button("Retry") {
-                            Task {
-                                await viewModel.loadLocations()
-                            }
-                        }
-                        .accessibilityIdentifier("places.retry")
+            content
+                .navigationTitle("Places")
+                .toolbar { customLocationButton }
+                .alert(
+                    "Could not open Wikipedia",
+                    isPresented: Binding(
+                        get: { viewModel.errorMessage != nil },
+                        set: { if !$0 { viewModel.errorMessage = nil } }
+                    )
+                ) {
+                    Button("OK", role: .cancel) {
+                        viewModel.errorMessage = nil
                     }
-                case .loaded:
-                    locationsList
+                } message: {
+                    Text(viewModel.errorMessage ?? "")
                 }
-            }
-            .navigationTitle("Places")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    NavigationLink {
-                        CustomLocationView(viewModel: viewModel)
-                    } label: {
-                        Label("Custom location", systemImage: "plus")
-                    }
-                    .accessibilityIdentifier("places.customLocation")
-                    .accessibilityHint("Enter your own coordinates and open them in Wikipedia")
-                }
-            }
-            .alert(
-                "Could not open Wikipedia",
-                isPresented: Binding(
-                    get: { viewModel.errorMessage != nil },
-                    set: { if !$0 { viewModel.errorMessage = nil } }
-                )
-            ) {
-                Button("OK", role: .cancel) {
-                    viewModel.errorMessage = nil
-                }
-            } message: {
-                Text(viewModel.errorMessage ?? "")
-            }
         }
         .task {
             if viewModel.loadState == .idle {
@@ -64,51 +33,54 @@ struct PlacesListView: View {
         }
     }
 
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.loadState {
+        case .idle, .loading:
+            ProgressView("Loading locations")
+                .accessibilityIdentifier(AccessibilityID.PlacesList.loading)
+        case .failed(let message):
+            ContentUnavailableView {
+                Label("Could not load locations", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Retry") {
+                    Task { await viewModel.loadLocations() }
+                }
+                .accessibilityIdentifier(AccessibilityID.PlacesList.retry)
+            }
+        case .loaded:
+            locationsList
+        }
+    }
+
     private var locationsList: some View {
         List(viewModel.locations) { place in
             Button {
-                Task {
-                    await viewModel.open(place)
-                }
+                Task { await viewModel.open(place) }
             } label: {
                 PlaceRowView(place: place)
             }
-            .accessibilityIdentifier("places.row.\(place.displayName)")
+            .accessibilityIdentifier(AccessibilityID.PlacesList.row(place.displayName))
             .accessibilityHint("Opens this location in the Wikipedia Places tab")
         }
-        .accessibilityIdentifier("places.list")
+        .accessibilityIdentifier(AccessibilityID.PlacesList.list)
         .refreshable {
             await viewModel.loadLocations()
         }
     }
-}
 
-struct PlaceRowView: View {
-    let place: PlaceLocation
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "mappin.circle.fill")
-                .font(.title2)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(place.displayName)
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                Text(place.coordinateDescription)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+    private var customLocationButton: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            NavigationLink {
+                CustomLocationView(viewModel: viewModel)
+            } label: {
+                Label("Custom location", systemImage: "plus")
             }
-            Spacer()
-            Image(systemName: "arrow.up.forward.app")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
+            .accessibilityIdentifier(AccessibilityID.PlacesList.customLocation)
+            .accessibilityHint("Enter your own coordinates and open them in Wikipedia")
         }
-        .padding(.vertical, 4)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(place.displayName), \(place.coordinateDescription)")
     }
 }
 
@@ -132,5 +104,5 @@ private struct PreviewLocationsFetcher: LocationsFetching {
 
 @MainActor
 private final class PreviewWikipediaOpener: WikipediaOpening {
-    func openPlaces(latitude: Double, longitude: Double, name: String?) async throws {}
+    func openPlaces(coordinate: Coordinate, name: String?) async throws {}
 }

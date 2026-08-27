@@ -43,15 +43,37 @@ final class PlacesListViewModel: ObservableObject {
     }
 
     func open(_ place: PlaceLocation) async {
-        await openWikipedia(latitude: place.latitude, longitude: place.longitude, name: place.name)
+        await openWikipedia(coordinate: place.coordinate, name: place.name)
     }
 
-    func openWikipedia(latitude: Double, longitude: Double, name: String?) async {
+    func openWikipedia(coordinate: Coordinate, name: String?) async {
         errorMessage = nil
         do {
-            try await wikipediaOpener.openPlaces(latitude: latitude, longitude: longitude, name: name)
+            try await wikipediaOpener.openPlaces(coordinate: coordinate, name: name)
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Shared entry point for the custom-location form.
+    func openCustomLocation(
+        name: String,
+        latitudeText: String,
+        longitudeText: String
+    ) async -> String? {
+        switch CoordinateValidator.coordinate(
+            latitudeText: latitudeText,
+            longitudeText: longitudeText
+        ) {
+        case .failure(let error):
+            return error.localizedDescription
+        case .success(let coordinate):
+            let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            await openWikipedia(
+                coordinate: coordinate,
+                name: trimmedName.isEmpty ? nil : trimmedName
+            )
+            return nil
         }
     }
 }

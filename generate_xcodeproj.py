@@ -17,13 +17,18 @@ def xid() -> str:
 
 APP_FILES = [
     "Places/PlacesApp.swift",
+    "Places/Models/Coordinate.swift",
     "Places/Models/PlaceLocation.swift",
+    "Places/Models/LocationDTO.swift",
     "Places/Utilities/CoordinateValidator.swift",
     "Places/Utilities/WikipediaPlacesDeepLink.swift",
+    "Places/Utilities/AccessibilityID.swift",
+    "Places/Services/HTTPClient.swift",
     "Places/Services/LocationsFetching.swift",
     "Places/Services/WikipediaOpening.swift",
     "Places/ViewModels/PlacesListViewModel.swift",
     "Places/Views/PlacesListView.swift",
+    "Places/Views/PlaceRowView.swift",
     "Places/Views/CustomLocationView.swift",
 ]
 

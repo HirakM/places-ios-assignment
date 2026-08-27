@@ -5,14 +5,11 @@ protocol LocationsFetching: Sendable {
 }
 
 enum LocationsServiceError: LocalizedError, Equatable {
-    case invalidURL
     case invalidResponse
     case httpStatus(Int)
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL:
-            return "The locations URL is invalid."
         case .invalidResponse:
             return "The server returned an unexpected response."
         case .httpStatus(let code):
@@ -21,21 +18,28 @@ enum LocationsServiceError: LocalizedError, Equatable {
     }
 }
 
+/// Fetches and maps the remote locations JSON.
+/// Depends on `HTTPClient` so networking stays swappable for tests and future backends.
 actor LocationsService: LocationsFetching {
-    static let defaultEndpoint = URL(string: "https://raw.githubusercontent.com/abnamrocoesd/assignment-ios/main/locations.json")!
+    static let defaultEndpoint = URL(
+        string: "https://raw.githubusercontent.com/abnamrocoesd/assignment-ios/main/locations.json"
+    )!
 
     private let url: URL
-    private let session: URLSession
+    private let client: any HTTPClient
     private let decoder: JSONDecoder
 
-    init(url: URL = LocationsService.defaultEndpoint, session: URLSession = .shared) {
+    init(
+        url: URL = LocationsService.defaultEndpoint,
+        client: any HTTPClient = URLSession.shared
+    ) {
         self.url = url
-        self.session = session
+        self.client = client
         self.decoder = JSONDecoder()
     }
 
     func fetchLocations() async throws -> [PlaceLocation] {
-        let (data, response) = try await session.data(from: url)
+        let (data, response) = try await client.data(from: url)
         guard let http = response as? HTTPURLResponse else {
             throw LocationsServiceError.invalidResponse
         }
@@ -43,6 +47,6 @@ actor LocationsService: LocationsFetching {
             throw LocationsServiceError.httpStatus(http.statusCode)
         }
         let decoded = try decoder.decode(LocationsResponse.self, from: data)
-        return decoded.locations.map { $0.asPlaceLocation() }
+        return decoded.locations.map { $0.makePlaceLocation() }
     }
 }

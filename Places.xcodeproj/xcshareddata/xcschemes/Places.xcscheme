@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DF759AD1FCBD4F0DB23BCC35"
+               BlueprintIdentifier = "4083A3666DEE412DBD259857"
                BuildableName = "Places.app"
                BlueprintName = "Places"
                ReferencedContainer = "container:Places.xcodeproj">
@@ -34,7 +34,7 @@
             parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "A724B5FA98834C999F387440"
+               BlueprintIdentifier = "0E07518771FB42F2BBC6CEA6"
                BuildableName = "PlacesTests.xctest"
                BlueprintName = "PlacesTests"
                ReferencedContainer = "container:Places.xcodeproj">
@@ -56,7 +56,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "DF759AD1FCBD4F0DB23BCC35"
+            BlueprintIdentifier = "4083A3666DEE412DBD259857"
             BuildableName = "Places.app"
             BlueprintName = "Places"
             ReferencedContainer = "container:Places.xcodeproj">
@@ -73,7 +73,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "DF759AD1FCBD4F0DB23BCC35"
+            BlueprintIdentifier = "4083A3666DEE412DBD259857"
             BuildableName = "Places.app"
             BlueprintName = "Places"
             ReferencedContainer = "container:Places.xcodeproj">

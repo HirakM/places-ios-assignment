@@ -7,44 +7,49 @@ struct CustomLocationView: View {
     @State private var longitudeText = ""
     @State private var validationMessage: String?
 
+    private var canSubmit: Bool {
+        !latitudeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !longitudeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var body: some View {
         Form {
             Section {
                 TextField("Name (optional)", text: $name)
                     .textInputAutocapitalization(.words)
-                    .accessibilityIdentifier("custom.name")
+                    .accessibilityIdentifier(AccessibilityID.CustomLocation.name)
+
                 TextField("Latitude", text: $latitudeText)
                     .keyboardType(.decimalPad)
-                    .accessibilityIdentifier("custom.latitude")
+                    .accessibilityIdentifier(AccessibilityID.CustomLocation.latitude)
                     .accessibilityLabel("Latitude")
                     .accessibilityHint("Value between minus 90 and 90")
+
                 TextField("Longitude", text: $longitudeText)
                     .keyboardType(.decimalPad)
-                    .accessibilityIdentifier("custom.longitude")
+                    .accessibilityIdentifier(AccessibilityID.CustomLocation.longitude)
                     .accessibilityLabel("Longitude")
                     .accessibilityHint("Value between minus 180 and 180")
             } header: {
                 Text("Location")
             } footer: {
-                Text("Wikipedia will open the Places tab centered on these coordinates.")
+                Text("Wikipedia opens the Places tab centered on these coordinates.")
             }
 
             if let validationMessage {
                 Section {
                     Text(validationMessage)
                         .foregroundStyle(.red)
-                        .accessibilityIdentifier("custom.validation")
+                        .accessibilityIdentifier(AccessibilityID.CustomLocation.validation)
                 }
             }
 
             Section {
                 Button("Open in Wikipedia") {
-                    Task {
-                        await open()
-                    }
+                    Task { await submit() }
                 }
-                .disabled(latitudeText.isEmpty || longitudeText.isEmpty)
-                .accessibilityIdentifier("custom.open")
+                .disabled(!canSubmit)
+                .accessibilityIdentifier(AccessibilityID.CustomLocation.open)
                 .accessibilityHint("Opens Wikipedia Places at the coordinates you entered")
             }
         }
@@ -52,22 +57,11 @@ struct CustomLocationView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func open() async {
-        validationMessage = nil
-        guard let latitude = CoordinateValidator.parse(latitudeText),
-              let longitude = CoordinateValidator.parse(longitudeText) else {
-            validationMessage = "Latitude and longitude must be numbers."
-            return
-        }
-        guard CoordinateValidator.isValid(latitude: latitude, longitude: longitude) else {
-            validationMessage = WikipediaOpenError.invalidCoordinates.localizedDescription
-            return
-        }
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        await viewModel.openWikipedia(
-            latitude: latitude,
-            longitude: longitude,
-            name: trimmedName.isEmpty ? nil : trimmedName
+    private func submit() async {
+        validationMessage = await viewModel.openCustomLocation(
+            name: name,
+            latitudeText: latitudeText,
+            longitudeText: longitudeText
         )
     }
 }

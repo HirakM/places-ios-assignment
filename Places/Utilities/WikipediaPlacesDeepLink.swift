@@ -5,6 +5,10 @@ enum WikipediaPlacesDeepLink {
     static let scheme = "wikipedia"
     static let host = "places"
 
+    static func makeURL(coordinate: Coordinate, name: String?) -> URL? {
+        makeURL(latitude: coordinate.latitude, longitude: coordinate.longitude, name: name)
+    }
+
     static func makeURL(latitude: Double, longitude: Double, name: String?) -> URL? {
         var components = URLComponents()
         components.scheme = scheme
